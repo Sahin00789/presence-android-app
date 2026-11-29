@@ -53,9 +53,10 @@ private fun PresenceSize.iconSize() = when (this) {
 
 @Composable
 fun PresenceButton(
-    text: String,
+    text: String = "",
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    label: String = text,
     variant: PresenceVariant = PresenceVariant.Primary,
     size: PresenceSize = PresenceSize.Md,
     icon: ImageVector? = null,
@@ -138,8 +139,9 @@ fun PresenceButton(
                     modifier = Modifier.size(size.iconSize())
                 )
             }
+            val displayText = label.ifBlank { text }
             Text(
-                text = text,
+                text = displayText,
                 fontSize = size.fontSize(),
                 fontWeight = FontWeight.SemiBold
             )

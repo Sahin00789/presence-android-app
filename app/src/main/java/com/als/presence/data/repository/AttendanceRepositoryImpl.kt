@@ -32,8 +32,11 @@ class AttendanceRepositoryImpl @Inject constructor(
         }
         if (result is Resource.Success && result.data != null) {
             val entities = result.data.map { AttendanceEntity.fromDto(it) }
+            if (from.isNullOrBlank() && to.isNullOrBlank() && staffProfileId.isNullOrBlank()) {
+                attendanceDao.clear()
+            }
             attendanceDao.upsertAll(entities)
-            return result
+            return Resource.Success(result.data)
         }
         val cached = attendanceDao.getAll()
         val filtered = if (!staffProfileId.isNullOrBlank()) {

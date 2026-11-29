@@ -450,11 +450,11 @@ fun DashboardScreen(
             drawerState = drawerState,
             drawerContent = {
                 ModalDrawerSheet(
-                    drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp),
+                    drawerShape = androidx.compose.ui.graphics.RectangleShape,
                     drawerContainerColor = MaterialTheme.colorScheme.surface,
                     drawerTonalElevation = 6.dp,
                     modifier = Modifier
-                        .widthIn(max = 320.dp)
+                        .fillMaxWidth()
                         .fillMaxHeight()
                         .semantics { paneTitle = "Navigation menu" }
                 ) {

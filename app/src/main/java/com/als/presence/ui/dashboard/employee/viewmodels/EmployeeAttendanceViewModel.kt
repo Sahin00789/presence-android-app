@@ -61,12 +61,43 @@ class EmployeeAttendanceViewModel @Inject constructor(
 
     init {
         refresh()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.OVERTIME ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.PAYROLL ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    loadRecords()
+                    loadNextSession()
+                    loadLedger()
+                    loadOvertime()
+                    loadAssignmentsAndTemplates()
+                    loadUnworkedRules()
+                }
+            }
+        }
     }
 
     fun refresh() {
         viewModelScope.launch {
+            _records.value = UiState.Loading
+            _overtime.value = UiState.Loading
+            _ledgerEntries.value = UiState.Loading
+            _assignments.value = UiState.Loading
+            _templates.value = UiState.Loading
+            _unworkedRules.value = UiState.Loading
+
             syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE)
             syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.OVERTIME)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.PAYROLL)
+
             loadRecords()
             loadNextSession()
             loadLedger()

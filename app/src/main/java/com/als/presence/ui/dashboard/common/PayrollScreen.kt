@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.als.presence.core.common.UiState
+import com.als.presence.core.designsystem.PresenceDesign
 import com.als.presence.data.model.PayrollItemDto
 import com.als.presence.data.model.PayrollPeriodDto
 import com.als.presence.data.model.PremisesDto
@@ -511,61 +512,44 @@ fun PayrollScreenContent(
 private fun PayrollItemCard(item: PayrollItemDto, onPay: () -> Unit) {
     val grossAmt = item.resolvedGrossSalaryPaise
     val netAmt = item.resolvedNetSalaryPaise
+    val isPaid = item.payment != null
+    val dueAmt = (netAmt - (item.payment?.amountPaise ?: 0L)).coerceAtLeast(0L)
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                InitialAvatar(name = item.resolvedStaffName)
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        item.resolvedStaffName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${item.resolvedStaffCode} • present ${item.attendanceSummary.presentDays}/${item.attendanceSummary.totalDays} shifts",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                StatusPill(item.payment?.let { "PAID" } ?: "PENDING")
-            }
-
-            KeyValueRow(label = "Gross", value = Money.format(grossAmt))
-            KeyValueRow(label = "Additions", value = Money.format(item.additionsPaise))
-            KeyValueRow(
-                label = "Net",
-                value = Money.format(netAmt),
-                valueColor = MaterialTheme.colorScheme.secondary
-            )
-
-            if (item.payment == null) {
-                val dueAmt = (netAmt - (item.payment?.amountPaise ?: 0L)).coerceAtLeast(0L)
-                FilledTonalButton(
-                    onClick = onPay,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+    com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+        name = item.resolvedStaffName,
+        code = item.resolvedStaffCode,
+        subtitle = "Present ${item.attendanceSummary.presentDays}/${item.attendanceSummary.totalDays} shifts",
+        statusText = if (isPaid) "PAID" else "PENDING",
+        statusTone = if (isPaid) PresenceTone.Success else PresenceTone.Warning,
+        metricsContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pay Salary (${Money.format(dueAmt)})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Gross Salary", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Money.format(grossAmt), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
-            } else {
-                Text(
-                    text = "Paid ${Money.format(item.payment.amountPaise)} • ${item.payment.referenceNumber}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Net Salary", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    Text(Money.format(netAmt), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = PresenceDesign.Positive)
+                }
+            }
+        },
+        actionsContent = if (!isPaid) {
+            {
+                com.als.presence.ui.dashboard.common.components.PresenceButton(
+                    text = "Pay Salary (${Money.format(dueAmt)})",
+                    onClick = onPay,
+                    icon = Icons.Default.Payments,
+                    variant = com.als.presence.ui.dashboard.common.PresenceVariant.Primary,
+                    size = com.als.presence.ui.dashboard.common.PresenceSize.Sm,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
-    }
+        } else null
+    )
 }

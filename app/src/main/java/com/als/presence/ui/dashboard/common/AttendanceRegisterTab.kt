@@ -183,47 +183,39 @@ fun AttendanceRegisterTab(
 
 @Composable
 private fun AttendanceRow(record: AttendanceRecordDto) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = record.staffName ?: record.staffCode ?: "Employee",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${Dates.formatDate(record.workDate)} • ${record.shiftName ?: if (record.overtimeId != null) "Overtime" else "Shift"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                StatusPill(record.status)
-            }
+    val staffName = record.staffName ?: record.staffCode ?: "Employee"
+    val shiftLabel = record.shiftName ?: if (record.overtimeId != null) "Overtime" else "Shift"
+    val dateText = Dates.formatDate(record.workDate)
+    val clockInText = if (!record.clockIn.isNullOrBlank()) "Clock In: ${Dates.formatTime(record.clockIn)}" else "No Clock In"
+    val workedText = "Worked: ${Dates.formatMinutes(record.workedMinutes)}"
+    val lateText = Dates.formatLateText(record.clockIn, record.assignedStartTime, record.lateMinutes)
 
-            if (!record.assignedStartTime.isNullOrBlank() || !record.assignedEndTime.isNullOrBlank()) {
-                val lateText = Dates.formatLateText(record.clockIn, record.assignedStartTime, record.lateMinutes)
+    val tone = when (record.status) {
+        "PRESENT" -> PresenceTone.Success
+        "HALF_DAY" -> PresenceTone.Warning
+        "ABSENT" -> PresenceTone.Danger
+        "LEAVE" -> PresenceTone.Info
+        else -> PresenceTone.Neutral
+    }
+
+    com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+        name = staffName,
+        code = record.staffCode,
+        subtitle = "$dateText • $shiftLabel • $workedText",
+        statusText = record.status,
+        statusTone = tone,
+        metricsContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Assigned Time: ${Dates.formatTime(record.assignedStartTime)} – ${Dates.formatTime(record.assignedEndTime)}",
+                        text = clockInText,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (lateText.isNotEmpty()) {
                         Text(
@@ -234,29 +226,16 @@ private fun AttendanceRow(record: AttendanceRecordDto) {
                         )
                     }
                 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    text = if (!record.clockIn.isNullOrBlank()) "In: ${Dates.formatTime(record.clockIn)}" else "In: --",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    text = "Worked: ${Dates.formatMinutes(record.workedMinutes)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (record.overtimeId != null) {
+                if (!record.assignedStartTime.isNullOrBlank() || !record.assignedEndTime.isNullOrBlank()) {
                     Text(
-                        text = "Overtime",
+                        text = "Assigned: ${Dates.formatTime(record.assignedStartTime)} – ${Dates.formatTime(record.assignedEndTime)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
-    }
+    )
 }
 
 @Composable

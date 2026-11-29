@@ -171,27 +171,23 @@ class OperationsRepositoryImpl @Inject constructor(
 
     override suspend fun getShifts(): Resource<List<ShiftDto>> {
         val networkResult = safeApiCall("Error loading shifts") {
-            val response = shiftsApiService.list()
-            if (response.isSuccessful) {
-                val templates = response.body().orEmpty()
-                val mapped = templates.map { t ->
-                    ShiftDto(
-                        id = t.id,
-                        premisesId = t.premisesId,
-                        shiftName = t.shiftName,
-                        startTime = t.startTime,
-                        endTime = t.endTime,
-                        halfDayThreshold = t.halfDayThreshold,
-                        dayName = t.dayName ?: "ALL"
-                    )
-                }
-                retrofit2.Response.success(mapped)
-            } else {
-                retrofit2.Response.success(emptyList())
-            }
+            shiftsApiService.list()
         }
-        if (networkResult is Resource.Success && networkResult.data.isNotEmpty()) {
-            shiftDao.upsertAll(networkResult.data.map { ShiftEntity.fromDto(it) })
+        if (networkResult is Resource.Success && networkResult.data != null) {
+            val mapped = networkResult.data.map { t ->
+                ShiftDto(
+                    id = t.id,
+                    premisesId = t.premisesId,
+                    shiftName = t.shiftName,
+                    startTime = t.startTime,
+                    endTime = t.endTime,
+                    halfDayThreshold = t.halfDayThreshold,
+                    dayName = t.dayName ?: "ALL"
+                )
+            }
+            shiftDao.clear()
+            shiftDao.upsertAll(mapped.map { ShiftEntity.fromDto(it) })
+            return Resource.Success(mapped)
         }
         val cached = shiftDao.getAll()
         return if (cached.isNotEmpty()) {
@@ -268,9 +264,13 @@ class OperationsRepositoryImpl @Inject constructor(
         }
         return when (result) {
             is Resource.Success -> {
-                val entities = result.data.map { HolidayEntity.fromDto(it) }
+                val dtos = result.data.orEmpty()
+                val entities = dtos.map { HolidayEntity.fromDto(it) }
+                if (premisesId.isNullOrBlank()) {
+                    holidayDao.clear()
+                }
                 holidayDao.upsertAll(entities)
-                result
+                Resource.Success(dtos)
             }
             is Resource.Error -> {
                 val cached = holidayDao.getAll()

@@ -444,7 +444,7 @@ private fun LocationPresenceTabContent(
                     }
 
                     // -------------------------------------------------------------
-                    // 5. EMPLOYEE-WISE PING DIRECTORY (STRUCTURED ROWS, NOT CARDS!)
+                    // 5. EMPLOYEE-WISE PING DIRECTORY (RICH EMPLOYEE CARDS)
                     // -------------------------------------------------------------
                     if (filteredStaff.isEmpty()) {
                         PresenceEmptyState(
@@ -452,26 +452,15 @@ private fun LocationPresenceTabContent(
                             description = "No staff members match the selected filter criteria."
                         )
                     } else {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                            tonalElevation = 1.dp
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                items(filteredStaff) { card ->
-                                    StructuredLiveStaffRow(
-                                        card = card,
-                                        onResolveGpsException = onResolveGpsException
-                                    )
-                                    HorizontalDivider(
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                                        modifier = Modifier.padding(horizontal = 14.dp)
-                                    )
-                                }
+                            items(filteredStaff) { card ->
+                                StructuredLiveStaffRow(
+                                    card = card,
+                                    onResolveGpsException = onResolveGpsException
+                                )
                             }
                         }
                     }
@@ -531,212 +520,115 @@ private fun StructuredLiveStaffRow(
     val isLive = card.clockInTime != null
     var showTimeline by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(contentAlignment = Alignment.BottomEnd) {
-                    PresenceAvatar(
-                        name = card.fullName,
-                        size = 40.dp
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(11.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(1.5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isException -> PresenceDesign.DangerText
-                                        isLive -> PresenceDesign.Positive
-                                        else -> MaterialTheme.colorScheme.outlineVariant
-                                    }
-                                )
-                        )
-                    }
-                }
+    val shiftLabel = if (card.shiftName.isNotBlank()) card.shiftName else "No Shift Assigned"
+    val inTimeLabel = if (card.clockInTime != null) " • In: ${Dates.formatTime(card.clockInTime)}" else ""
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = card.fullName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val shiftLabel = if (card.shiftName.isNotBlank()) card.shiftName else "No Shift Assigned"
-                    val inTimeLabel = if (card.clockInTime != null) " • In: ${Dates.formatTime(card.clockInTime)}" else ""
-                    Text(
-                        text = "$shiftLabel$inTimeLabel",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Right Status Badge
-            PresenceBadge(
-                text = when {
-                    card.exceptionId != null -> "ALERT"
-                    card.clockInTime != null -> "INSIDE"
-                    else -> "OFFLINE"
-                },
-                tone = when {
-                    card.exceptionId != null -> PresenceTone.Danger
-                    card.clockInTime != null -> PresenceTone.Success
-                    else -> PresenceTone.Neutral
-                },
-                showLiveBeacon = isLive || isException
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Telemetry counters strip
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "${card.counts.inside} In • ${card.counts.outside} Out • ${card.counts.missed} Missed",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            // Timeline toggle
-            if (card.latestPings.isNotEmpty()) {
+    com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+        name = card.fullName,
+        subtitle = "$shiftLabel$inTimeLabel",
+        statusText = when {
+            card.exceptionId != null -> "ALERT"
+            card.clockInTime != null -> "INSIDE"
+            else -> "OFFLINE"
+        },
+        statusTone = when {
+            card.exceptionId != null -> PresenceTone.Danger
+            card.clockInTime != null -> PresenceTone.Success
+            else -> PresenceTone.Neutral
+        },
+        showLiveBeacon = isLive || isException,
+        metricsContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.clickable { showTimeline = !showTimeline }
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (showTimeline) "Hide Timeline" else "View Timeline",
+                        text = "${card.counts.inside} In • ${card.counts.outside} Out • ${card.counts.missed} Missed",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Icon(
-                        imageVector = if (showTimeline) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
 
-        // Expanded Recent Timeline
-        AnimatedVisibility(visible = showTimeline) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                card.latestPings.take(3).forEach { ping ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    if (card.latestPings.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.clickable { showTimeline = !showTimeline }
+                        ) {
+                            Text(
+                                text = if (showTimeline) "Hide Timeline" else "View Timeline",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Icon(
+                                imageVector = if (showTimeline) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = showTimeline) {
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = Dates.formatTime(ping.effectiveTime),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (ping.effectiveIsOutside) "Outside (${ping.distanceMeters?.toInt() ?: 0}m)" else "Inside Premises",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (ping.effectiveIsOutside) PresenceDesign.DangerText else PresenceDesign.Positive
-                        )
+                        card.latestPings.take(3).forEach { ping ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = Dates.formatTime(ping.effectiveTime),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (ping.effectiveIsOutside) "Outside (${ping.distanceMeters?.toInt() ?: 0}m)" else "Inside Premises",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (ping.effectiveIsOutside) PresenceDesign.DangerText else PresenceDesign.Positive
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-
-        // Immediate Exception Resolution Action Buttons (Rule: outside count > 3)
-        if (isException) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "Manual Attendance Resolution Required:",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = PresenceDesign.DangerText
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PresenceButton(
+        },
+        actionsContent = if (isException) {
+            {
+                com.als.presence.ui.dashboard.common.components.PresenceButton(
                     text = "Mark Absent",
                     onClick = {
                         card.exceptionId?.let { id -> onResolveGpsException(id, "ABSENT", "Owner manual action") }
                     },
-                    variant = PresenceVariant.Danger,
+                    variant = com.als.presence.ui.dashboard.common.PresenceVariant.Danger,
                     size = com.als.presence.ui.dashboard.common.PresenceSize.Sm,
                     modifier = Modifier.weight(1f)
                 )
-
-                PresenceButton(
-                    text = "Half Day",
+                com.als.presence.ui.dashboard.common.components.PresenceButton(
+                    text = "Half-Day",
                     onClick = {
                         card.exceptionId?.let { id -> onResolveGpsException(id, "HALF_DAY", "Owner manual action") }
                     },
-                    variant = PresenceVariant.Soft,
-                    size = com.als.presence.ui.dashboard.common.PresenceSize.Sm,
-                    modifier = Modifier.weight(1f)
-                )
-
-                PresenceButton(
-                    text = "Leave",
-                    onClick = {
-                        card.exceptionId?.let { id -> onResolveGpsException(id, "LEAVE", "Owner manual action") }
-                    },
-                    variant = PresenceVariant.Secondary,
+                    variant = com.als.presence.ui.dashboard.common.PresenceVariant.Soft,
                     size = com.als.presence.ui.dashboard.common.PresenceSize.Sm,
                     modifier = Modifier.weight(1f)
                 )
             }
-        }
-    }
+        } else null
+    )
 }
 
 @Composable

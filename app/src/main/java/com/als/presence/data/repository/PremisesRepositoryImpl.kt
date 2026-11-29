@@ -30,7 +30,9 @@ class PremisesRepositoryImpl @Inject constructor(
         }
         if (result is Resource.Success && result.data != null) {
             val entities = result.data.map { PremisesEntity.fromDto(it) }
+            premisesDao.clear()
             premisesDao.upsertAll(entities)
+            return Resource.Success(result.data)
         }
         val cached = premisesDao.getAll()
         return if (cached.isNotEmpty()) {

@@ -173,6 +173,26 @@ class OwnerWorkforceViewModel @Inject constructor(
     init {
         refresh()
         observeConnectivity()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.WORKFORCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.PREMISES ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.OVERTIME ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    loadStaff()
+                    loadMembers()
+                    loadPremises()
+                    loadShiftsData()
+                    loadOvertime()
+                }
+            }
+        }
     }
 
     private fun observeConnectivity() {
@@ -187,7 +207,17 @@ class OwnerWorkforceViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            _employee.value = UiState.Loading
+            _members.value = UiState.Loading
+            _premises.value = UiState.Loading
+            _shiftAssignments.value = UiState.Loading
+            _shiftTemplates.value = UiState.Loading
+            _overtime.value = UiState.Loading
+
             syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.WORKFORCE)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.OVERTIME)
+
             loadStaff()
             loadMembers()
             loadPremises()

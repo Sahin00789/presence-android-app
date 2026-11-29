@@ -30,8 +30,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,6 +63,9 @@ class SyncCoordinator @Inject constructor(
 
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val _syncEvents = MutableSharedFlow<SyncDomain>(extraBufferCapacity = 64)
+    val syncEvents: SharedFlow<SyncDomain> = _syncEvents.asSharedFlow()
 
     init {
         observeWebSocketEvents()
@@ -97,7 +103,7 @@ class SyncCoordinator @Inject constructor(
                         resp.body()?.let { dtos ->
                             val validDtos = dtos.filter { it.id.isNotBlank() }.distinctBy { it.id }
                             val entities = validDtos.map { EmployeeEntity.fromDto(it) }
-                            db.employeeDao().deleteInvalidEntries()
+                            db.employeeDao().clear()
                             db.employeeDao().upsertAll(entities)
                         }
                     } else {
@@ -114,6 +120,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { PremisesEntity.fromDto(it) }
+                            db.premisesDao().clear()
                             db.premisesDao().upsertAll(entities)
                         }
                     } else {
@@ -130,6 +137,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { ShiftEntity.fromDto(it) }
+                            db.shiftDao().clear()
                             db.shiftDao().upsertAll(entities)
                         }
                     } else {
@@ -145,6 +153,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { ShiftAssignmentEntity.fromDto(it) }
+                            db.shiftAssignmentDao().clear()
                             db.shiftAssignmentDao().upsertAll(entities)
                         }
                     } else {
@@ -161,6 +170,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { AttendanceEntity.fromDto(it) }
+                            db.attendanceDao().clear()
                             db.attendanceDao().upsertAll(entities)
                         }
                     }
@@ -174,6 +184,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { HolidayEntity.fromDto(it) }
+                            db.holidayDao().clear()
                             db.holidayDao().upsertAll(entities)
                         }
                     }
@@ -187,6 +198,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { LeaveRequestEntity.fromDto(it) }
+                            db.leaveRequestDao().clear()
                             db.leaveRequestDao().upsertAll(entities)
                         }
                     }
@@ -200,6 +212,7 @@ class SyncCoordinator @Inject constructor(
                     if (resp.isSuccessful) {
                         resp.body()?.let { dtos ->
                             val entities = dtos.map { OvertimeEntity.fromDto(it) }
+                            db.overtimeDao().clear()
                             db.overtimeDao().upsertAll(entities)
                         }
                     }
@@ -243,6 +256,7 @@ class SyncCoordinator @Inject constructor(
                 projectionEngine.rebuildEmployeeSalarySnapshot(currentUserId, month, year)
             }
 
+            _syncEvents.emit(SyncDomain.FULL)
             Log.d(TAG, "Synchronization handshake completed successfully.")
             return overallSuccess
         } catch (e: Exception) {
@@ -287,7 +301,7 @@ class SyncCoordinator @Inject constructor(
                                 resp.body()?.let { dtos ->
                                     val validDtos = dtos.filter { it.id.isNotBlank() }.distinctBy { it.id }
                                     val entities = validDtos.map { EmployeeEntity.fromDto(it) }
-                                    db.employeeDao().deleteInvalidEntries()
+                                    db.employeeDao().clear()
                                     db.employeeDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -298,6 +312,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { PremisesEntity.fromDto(it) }
+                                    db.premisesDao().clear()
                                     db.premisesDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -312,6 +327,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { PremisesEntity.fromDto(it) }
+                                    db.premisesDao().clear()
                                     db.premisesDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -325,6 +341,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { ShiftEntity.fromDto(it) }
+                                    db.shiftDao().clear()
                                     db.shiftDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -335,6 +352,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { ShiftAssignmentEntity.fromDto(it) }
+                                    db.shiftAssignmentDao().clear()
                                     db.shiftAssignmentDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -348,6 +366,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { AttendanceEntity.fromDto(it) }
+                                    db.attendanceDao().clear()
                                     db.attendanceDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -370,6 +389,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { HolidayEntity.fromDto(it) }
+                                    db.holidayDao().clear()
                                     db.holidayDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -383,6 +403,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { LeaveRequestEntity.fromDto(it) }
+                                    db.leaveRequestDao().clear()
                                     db.leaveRequestDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -396,6 +417,7 @@ class SyncCoordinator @Inject constructor(
                             if (resp.isSuccessful) {
                                 resp.body()?.let { dtos ->
                                     val entities = dtos.map { OvertimeEntity.fromDto(it) }
+                                    db.overtimeDao().clear()
                                     db.overtimeDao().upsertAll(entities)
                                 }
                             } else success = false
@@ -425,6 +447,7 @@ class SyncCoordinator @Inject constructor(
                 )
             )
 
+            _syncEvents.emit(domain)
             Log.d(TAG, "Selective sync completed for domain $domain with status $success.")
             return success
         } catch (e: Exception) {

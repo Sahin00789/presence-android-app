@@ -56,11 +56,31 @@ class PayrollViewModel @Inject constructor(
 
     init {
         refresh()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.PAYROLL ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.WORKFORCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    loadPeriods()
+                    loadStaff()
+                    loadMembers()
+                }
+            }
+        }
     }
 
     fun refresh() {
         viewModelScope.launch {
+            _periods.value = UiState.Loading
+            _employee.value = UiState.Loading
+            _members.value = UiState.Loading
             syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.PAYROLL)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.WORKFORCE)
             loadPeriods()
             loadStaff()
             loadMembers()

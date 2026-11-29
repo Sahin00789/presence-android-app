@@ -32,6 +32,7 @@ class TokenAuthenticator @Inject constructor(
     override fun authenticate(route: Route?, response: Response): Request? {
         // Do not attempt to refresh if the request was already a refresh call
         if (response.request.url.encodedPath.endsWith("/api/v1/auth/refresh")) {
+            sessionManager.clear()
             return null
         }
 

@@ -24,7 +24,9 @@ class LeaveRepositoryImpl @Inject constructor(
         }
         if (result is Resource.Success) {
             val entities = result.data.map { LeaveRequestEntity.fromDto(it) }
+            leaveRequestDao.clear()
             leaveRequestDao.upsertAll(entities)
+            return Resource.Success(result.data)
         }
         val cached = leaveRequestDao.getAll()
         return if (cached.isNotEmpty()) {

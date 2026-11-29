@@ -48,6 +48,22 @@ class LiveMonitorViewModel @Inject constructor(
         refresh()
         observeWebSocketEvents()
         observeConnectivity()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.LOCATIONS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.PREMISES ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.WORKFORCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    refresh()
+                }
+            }
+        }
     }
 
     private fun observeConnectivity() {

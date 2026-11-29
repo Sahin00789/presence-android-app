@@ -812,15 +812,13 @@ fun OwnerReportsTab(
                                     }
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
 
-                                    displayedStaffSummaries.forEachIndexed { idx, summary ->
-                                        StaffMonthlyRow(
-                                            summary = summary,
-                                            onClick = { selectedStaffForDetail = summary }
-                                        )
-                                        if (idx < displayedStaffSummaries.lastIndex) {
-                                            HorizontalDivider(
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
-                                                modifier = Modifier.padding(start = 58.dp)
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        displayedStaffSummaries.forEach { summary ->
+                                            StaffMonthlyRow(
+                                                summary = summary,
+                                                onClick = { selectedStaffForDetail = summary }
                                             )
                                         }
                                     }
@@ -1515,105 +1513,45 @@ private fun StaffMonthlyRow(
     summary: StaffMonthlySummary,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            GradientAvatar(name = summary.staffName)
+    com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+        name = summary.staffName,
+        code = summary.staffCode,
+        subtitle = "${summary.totalDays} days logged • Worked: ${Dates.formatMinutes(summary.totalWorkedMinutes)}",
+        statusText = "${summary.attendanceRate}% Rate",
+        statusTone = when {
+            summary.attendanceRate >= 90 -> PresenceTone.Success
+            summary.attendanceRate >= 75 -> PresenceTone.Warning
+            else -> PresenceTone.Danger
+        },
+        metricsContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.als.presence.ui.dashboard.common.components.PresenceProgressIndicator(
+                    progress = (summary.attendanceRate / 100f).coerceIn(0f, 1f),
+                    height = 6.dp
+                )
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = summary.staffName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = summary.staffCode,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp
-                        )
+                    StatusPillCount(label = "Present", count = summary.presentDays, color = SecondaryEmerald)
+                    if (summary.absentDays > 0) {
+                        StatusPillCount(label = "Absent", count = summary.absentDays, color = Color(0xFFDC2626))
+                    }
+                    if (summary.halfDays > 0) {
+                        StatusPillCount(label = "Half", count = summary.halfDays, color = TertiaryAmber)
+                    }
+                    if (summary.leaveDays > 0) {
+                        StatusPillCount(label = "Leave", count = summary.leaveDays, color = Color(0xFF0284C7))
+                    }
+                    if (summary.lateCount > 0) {
+                        StatusPillCount(label = "Late", count = summary.lateCount, color = Color(0xFFEA580C))
                     }
                 }
-                Text(
-                    text = "${summary.totalDays} days logged • Worked: ${Dates.formatMinutes(summary.totalWorkedMinutes)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-
-            PresenceBadge(
-                text = "${summary.attendanceRate}%",
-                tone = when {
-                    summary.attendanceRate >= 90 -> PresenceTone.Success
-                    summary.attendanceRate >= 75 -> PresenceTone.Warning
-                    else -> PresenceTone.Danger
-                }
-            )
-
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = "View detail",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        // Inline status breakdown pill counts
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            StatusPillCount(label = "Present", count = summary.presentDays, color = SecondaryEmerald)
-            if (summary.absentDays > 0) {
-                StatusPillCount(label = "Absent", count = summary.absentDays, color = Color(0xFFDC2626))
-            }
-            if (summary.halfDays > 0) {
-                StatusPillCount(label = "Half", count = summary.halfDays, color = TertiaryAmber)
-            }
-            if (summary.leaveDays > 0) {
-                StatusPillCount(label = "Leave", count = summary.leaveDays, color = Color(0xFF0284C7))
-            }
-            if (summary.lateCount > 0) {
-                StatusPillCount(label = "Late", count = summary.lateCount, color = Color(0xFFEA580C))
-            }
-            if (summary.totalLateMinutes > 0) {
-                Text(
-                    text = "(${Dates.formatMinutes(summary.totalLateMinutes)} late)",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-        }
-    }
+        },
+        onClick = onClick
+    )
 }
 
 @Composable

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.als.presence.core.common.UiState
+import com.als.presence.core.designsystem.PresenceDesign
 import com.als.presence.core.designsystem.SecondaryEmerald
 import com.als.presence.core.designsystem.TertiaryAmber
 import com.als.presence.data.model.AttendanceSummaryDto
@@ -398,106 +399,83 @@ private fun SalaryEmployeeCard(
     onPayMonth: (SalaryMonthlyCardData) -> Unit,
     onOpenLedger: (SalaryMonthlyCardData) -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                InitialAvatar(name = staff.fullName)
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        staff.fullName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = buildString {
-                            append(staff.staffCode)
-                            staff.department?.let { append(" • ").append(it) }
-                            staff.premisesName?.let { append(" • ").append(Dates.cleanPremisesName(it)) }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                StatusPill(if (staff.isActive) "ACTIVE" else "CANCELLED")
-            }
+    val totalEarned = staff.earnedBalancePaise
+    val totalPaid = staff.paidBalancePaise
+    val dueUnpaid = (totalEarned - totalPaid).coerceAtLeast(0L)
 
-            val totalEarned = staff.earnedBalancePaise
-            val totalPaid = staff.paidBalancePaise
-            val dueUnpaid = (totalEarned - totalPaid).coerceAtLeast(0L)
+    val deptPremises = buildString {
+        append(staff.staffCode)
+        staff.department?.let { append(" • ").append(it) }
+        staff.premisesName?.let { append(" • ").append(Dates.cleanPremisesName(it)) }
+    }
 
-            // Salary Summary Row
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            ) {
+    com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+        name = staff.fullName,
+        code = staff.staffCode,
+        subtitle = deptPremises,
+        statusText = if (!staff.isActive) "INACTIVE" else if (dueUnpaid > 0) "DUE ${Money.format(dueUnpaid)}" else "SETTLED",
+        statusTone = if (!staff.isActive) PresenceTone.Neutral else if (dueUnpaid > 0) PresenceTone.Warning else PresenceTone.Success,
+        showLiveBeacon = staff.isActive,
+        metricsContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Earned", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Total Earned", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(Money.format(totalEarned), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Paid", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Total Paid", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(Money.format(totalPaid), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Due", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(Money.format(dueUnpaid), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SecondaryEmerald)
+                        Text("Pending Due", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Money.format(dueUnpaid), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PresenceDesign.DangerText)
                     }
                 }
-            }
 
-            // Monthly Salary Cards from joining date
-            val monthlyCards = remember(staff, payrollPeriods, payrollItemsMap) {
-                computeSalaryMonthlyCards(
-                    joiningDateIso = staff.hireDate,
-                    employeeId = staff.id,
-                    email = staff.email,
-                    staffCode = staff.staffCode,
-                    earnedBalancePaise = staff.earnedBalancePaise,
-                    payrollPeriods = payrollPeriods,
-                    payrollItemsMap = payrollItemsMap
-                )
-            }
-
-            if (monthlyCards.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Monthly Salary History",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                // Monthly Salary Cards from joining date
+                val monthlyCards = remember(staff, payrollPeriods, payrollItemsMap) {
+                    computeSalaryMonthlyCards(
+                        joiningDateIso = staff.hireDate,
+                        employeeId = staff.id,
+                        email = staff.email,
+                        staffCode = staff.staffCode,
+                        earnedBalancePaise = staff.earnedBalancePaise,
+                        payrollPeriods = payrollPeriods,
+                        payrollItemsMap = payrollItemsMap
                     )
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(monthlyCards.size, key = { monthlyCards[it].monthYearLabel }) { index ->
-                            val cardData = monthlyCards[index]
-                            SalaryMonthlyCardItem(
-                                cardData = cardData,
-                                onPay = { onPayMonth(cardData) },
-                                onOpenLedger = { onOpenLedger(cardData) }
-                            )
+                }
+
+                if (monthlyCards.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Monthly Salary History",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(monthlyCards.size, key = { monthlyCards[it].monthYearLabel }) { index ->
+                                val cardData = monthlyCards[index]
+                                SalaryMonthlyCardItem(
+                                    cardData = cardData,
+                                    onPay = { onPayMonth(cardData) },
+                                    onOpenLedger = { onOpenLedger(cardData) }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-    }
+    )
 }
 
 @Composable

@@ -42,10 +42,27 @@ class OwnerAttendanceViewModel @Inject constructor(
 
     init {
         refresh()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.LOCATIONS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    loadRecords()
+                    loadExceptions()
+                }
+            }
+        }
     }
 
     fun refresh() {
         viewModelScope.launch {
+            _records.value = UiState.Loading
+            _exceptions.value = UiState.Loading
             syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE)
             loadRecords()
             loadExceptions()

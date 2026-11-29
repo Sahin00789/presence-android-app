@@ -38,14 +38,17 @@ class EmployeeRepositoryImpl @Inject constructor(
                 if (result.data != null) {
                     val validDtos = result.data.filter { it.id.isNotBlank() }.distinctBy { it.id }
                     val entities = validDtos.map { EmployeeEntity.fromDto(it) }
+                    employeeDao.clear()
                     employeeDao.upsertAll(entities)
                     snapshotProjectionEngine.rebuildOwnerEmployeesSnapshot("ALL")
+                    Resource.Success(validDtos)
+                } else {
+                    val cached = employeeDao.getAll()
+                        .filter { it.id.isNotBlank() }
+                        .distinctBy { it.id }
+                        .map { it.toDto() }
+                    Resource.Success(cached)
                 }
-                val cached = employeeDao.getAll()
-                    .filter { it.id.isNotBlank() }
-                    .distinctBy { it.id }
-                    .map { it.toDto() }
-                Resource.Success(cached)
             }
             is Resource.Error -> {
                 val cached = employeeDao.getAll()

@@ -396,7 +396,7 @@ fun OwnerWorkforceTab(
             }
 
             // -------------------------------------------------------------
-            // 5. REFINED EMPLOYEE DIRECTORY LIST (NOT INDIVIDUAL CARDS!)
+            // 5. RICH EMPLOYEE CARDS DIRECTORY
             // -------------------------------------------------------------
             if (filteredStaff.isEmpty()) {
                 PresenceEmptyState(
@@ -404,44 +404,100 @@ fun OwnerWorkforceTab(
                     description = if (queryTrimmed.isNotBlank()) "No employee matching \"$queryTrimmed\"." else "No employees configured in this premises."
                 )
             } else {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                    tonalElevation = 1.dp
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(filteredStaff, key = { it.id }) { member ->
-                            val ymNow = YearMonth.now()
-                            val netDuePaise = (member.earnedBalancePaise - member.paidBalancePaise).coerceAtLeast(0L)
+                    items(filteredStaff, key = { it.id }) { member ->
+                        val ymNow = YearMonth.now()
+                        val netDuePaise = (member.earnedBalancePaise - member.paidBalancePaise).coerceAtLeast(0L)
 
-                            WorkforceEmployeeRow(
-                                member = member,
-                                netDuePaise = netDuePaise,
-                                onClick = {
-                                    val m = ymNow.monthValue
-                                    val y = ymNow.year
-                                    onLoadStaffLedger?.invoke(member.id, m, y)
-                                    ledgerTarget = WorkforceLedgerTarget(
-                                        staffProfileId = member.id,
-                                        staffName = member.fullName,
-                                        staffCode = member.staffCode,
-                                        monthLabel = "${ymNow.month.name.take(3)} $y",
-                                        month = m,
-                                        year = y,
-                                        earnedPaise = member.earnedBalancePaise,
-                                        paidPaise = member.paidBalancePaise
-                                    )
+                        val roleInfo = member.designation?.takeIf { it.isNotBlank() }
+                            ?: member.department?.takeIf { it.isNotBlank() }
+                            ?: "Employee"
+                        val premisesClean = Dates.cleanPremisesName(member.premisesName ?: "").ifBlank { "Main Premises" }
+
+                        com.als.presence.ui.dashboard.common.components.RichEmployeeCard(
+                            name = member.fullName,
+                            code = member.staffCode,
+                            roleTag = member.role,
+                            subtitle = "$roleInfo • $premisesClean",
+                            statusText = if (!member.isActive) "INACTIVE" else if (netDuePaise > 0) "DUE ${Money.format(netDuePaise)}" else "ACTIVE",
+                            statusTone = if (!member.isActive) PresenceTone.Neutral else if (netDuePaise > 0) PresenceTone.Warning else PresenceTone.Success,
+                            showLiveBeacon = member.isActive,
+                            metricsContent = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = "Total Earned",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = Money.format(member.earnedBalancePaise),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = "Paid Balance",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = Money.format(member.paidBalancePaise),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PresenceDesign.Positive
+                                        )
+                                    }
                                 }
-                            )
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                                modifier = Modifier.padding(horizontal = 14.dp)
-                            )
-                        }
+                            },
+                            actionsContent = {
+                                com.als.presence.ui.dashboard.common.components.PresenceButton(
+                                    text = "Earning Ledger",
+                                    onClick = {
+                                        val m = ymNow.monthValue
+                                        val y = ymNow.year
+                                        onLoadStaffLedger?.invoke(member.id, m, y)
+                                        ledgerTarget = WorkforceLedgerTarget(
+                                            staffProfileId = member.id,
+                                            staffName = member.fullName,
+                                            staffCode = member.staffCode,
+                                            monthLabel = "${ymNow.month.name.take(3)} $y",
+                                            month = m,
+                                            year = y,
+                                            earnedPaise = member.earnedBalancePaise,
+                                            paidPaise = member.paidBalancePaise
+                                        )
+                                    },
+                                    variant = com.als.presence.ui.dashboard.common.PresenceVariant.Soft,
+                                    size = com.als.presence.ui.dashboard.common.PresenceSize.Sm,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            },
+                            onClick = {
+                                val m = ymNow.monthValue
+                                val y = ymNow.year
+                                onLoadStaffLedger?.invoke(member.id, m, y)
+                                ledgerTarget = WorkforceLedgerTarget(
+                                    staffProfileId = member.id,
+                                    staffName = member.fullName,
+                                    staffCode = member.staffCode,
+                                    monthLabel = "${ymNow.month.name.take(3)} $y",
+                                    month = m,
+                                    year = y,
+                                    earnedPaise = member.earnedBalancePaise,
+                                    paidPaise = member.paidBalancePaise
+                                )
+                            }
+                        )
                     }
                 }
             }
@@ -474,110 +530,6 @@ fun OwnerWorkforceTab(
                 { onDownloadPayslip(context, target.month, target.year, target.staffProfileId) }
             } else null
         )
-    }
-}
-
-/**
- * Compact, elegant workforce directory row.
- * Displays avatar with status beacon, name, designation, shift/premises, and financial status.
- */
-@Composable
-private fun WorkforceEmployeeRow(
-    member: StaffDto,
-    netDuePaise: Long,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Left: Avatar, Name, Designation & Code
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                PresenceAvatar(
-                    name = member.fullName,
-                    size = 42.dp
-                )
-                Box(
-                    modifier = Modifier
-                        .size(11.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(1.5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(if (member.isActive) PresenceDesign.Positive else MaterialTheme.colorScheme.outlineVariant)
-                    )
-                }
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = member.fullName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (member.staffCode.isNotBlank()) {
-                        Text(
-                            text = "#${member.staffCode}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                val roleInfo = member.designation?.takeIf { it.isNotBlank() }
-                    ?: member.department?.takeIf { it.isNotBlank() }
-                    ?: "Employee"
-                val premisesClean = Dates.cleanPremisesName(member.premisesName ?: "").ifBlank { "Main Premises" }
-
-                Text(
-                    text = "$roleInfo • $premisesClean",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        // Right: Status badge & Earning balance
-        Column(horizontalAlignment = Alignment.End) {
-            PresenceBadge(
-                text = if (member.isActive) "ACTIVE" else "INACTIVE",
-                tone = if (member.isActive) PresenceTone.Success else PresenceTone.Neutral
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = if (netDuePaise > 0) "Due: ${Money.format(netDuePaise)}" else "Settled",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (netDuePaise > 0) PresenceDesign.DangerText else PresenceDesign.Positive
-            )
-        }
     }
 }
 

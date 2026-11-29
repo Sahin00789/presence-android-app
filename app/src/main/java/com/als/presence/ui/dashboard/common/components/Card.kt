@@ -8,11 +8,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -411,6 +414,181 @@ fun VerificationCard(
                 tone = tone,
                 showLiveBeacon = showPulse
             )
+        }
+    }
+}
+
+/**
+ * Standardized Rich Employee Card Primitive.
+ * Used across Workforce, Attendance, Live Monitor, Reports, Salary/Payroll, and Shifts tabs.
+ * Features staff avatar with live status beacon, name, code, role pill, subtitle info,
+ * customizable contextual metrics slot, and bottom action chips footer.
+ */
+@Composable
+fun RichEmployeeCard(
+    name: String,
+    modifier: Modifier = Modifier,
+    code: String? = null,
+    roleTag: String? = null,
+    statusText: String? = null,
+    statusTone: PresenceTone = PresenceTone.Neutral,
+    showLiveBeacon: Boolean = false,
+    subtitle: String? = null,
+    avatarUrl: String? = null,
+    metricsContent: (@Composable () -> Unit)? = null,
+    actionsContent: (@Composable RowScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
+    PresenceCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        elevation = 1.5.dp,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Header Row: Avatar + Name/Code/Role + Status Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Avatar with live status beacon tint
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PresenceAvatar(
+                        name = name,
+                        imageUrl = avatarUrl,
+                        size = 38.dp
+                    )
+                    if (showLiveBeacon) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .align(Alignment.BottomEnd)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(1.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(
+                                        when (statusTone) {
+                                            PresenceTone.Success -> Color(0xFF10B981)
+                                            PresenceTone.Danger -> Color(0xFFEF4444)
+                                            PresenceTone.Warning -> Color(0xFFF59E0B)
+                                            else -> MaterialTheme.colorScheme.primary
+                                        }
+                                    )
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                // Name & Metadata
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = name,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+
+                        if (code != null && code.isNotBlank()) {
+                            Text(
+                                text = "#$code",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                maxLines = 1
+                            )
+                        }
+
+                        if (roleTag != null && roleTag.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = roleTag.uppercase(),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
+                    if (subtitle != null && subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (statusText != null && statusText.isNotBlank()) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    PresenceBadge(
+                        text = statusText,
+                        tone = statusTone,
+                        showLiveBeacon = showLiveBeacon
+                    )
+                }
+            }
+
+            // Optional Middle Metrics Content Slot
+            if (metricsContent != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    metricsContent()
+                }
+            }
+
+            // Optional Bottom Actions Row Slot
+            if (actionsContent != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    actionsContent()
+                }
+            }
         }
     }
 }

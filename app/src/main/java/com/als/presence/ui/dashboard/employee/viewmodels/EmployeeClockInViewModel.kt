@@ -92,6 +92,21 @@ class EmployeeClockInViewModel @Inject constructor(
     init {
         refresh()
         observeWebSocketEvents()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.ATTENDANCE ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.LOCATIONS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    refresh(silent = true)
+                }
+            }
+        }
     }
 
     private fun observeWebSocketEvents() {

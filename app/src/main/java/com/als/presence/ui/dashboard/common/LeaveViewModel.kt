@@ -39,13 +39,31 @@ class LeaveViewModel @Inject constructor(
     init {
         refresh()
         loadUpcomingShifts()
+        observeSyncEvents()
+    }
+
+    private fun observeSyncEvents() {
+        viewModelScope.launch {
+            syncCoordinator.syncEvents.collect { domain ->
+                if (domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.LEAVES ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS ||
+                    domain == com.als.presence.data.sync.SyncCoordinator.SyncDomain.FULL
+                ) {
+                    _leaves.value = repository.getLeaves().toUiState()
+                    loadUpcomingShifts()
+                }
+            }
+        }
     }
 
     fun refresh() {
         viewModelScope.launch {
-            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.LEAVES)
             _leaves.value = UiState.Loading
+            _upcomingShifts.value = UiState.Loading
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.LEAVES)
+            syncCoordinator.performSelectiveSync(com.als.presence.data.sync.SyncCoordinator.SyncDomain.SHIFTS)
             _leaves.value = repository.getLeaves().toUiState()
+            loadUpcomingShifts()
         }
     }
 

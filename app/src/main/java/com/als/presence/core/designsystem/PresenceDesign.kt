@@ -72,6 +72,11 @@ object PresenceDesign {
     val DividerSoft: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val Hover: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
 
+    // ---------------------------------------------------------------- GLASSMORPHISM DYNAMIC TOKENS
+    val GlassBg: Color @Composable get() = if (isSystemInDarkTheme()) GlassDarkBg else GlassLightBg
+    val GlassBorder: Color @Composable get() = if (isSystemInDarkTheme()) GlassDarkBorder else GlassLightBorder
+    val GlassSubtleBorder: Color @Composable get() = if (isSystemInDarkTheme()) GlassDarkSubtleBorder else GlassLightSubtleBorder
+
     // ---------------------------------------------------------------- GRADIENT BRUSH HELPER
     @Composable
     fun gradientColors(palette: GradientPalette): Pair<Color, Color> {
